@@ -1,0 +1,1 @@
+import express from 'express';\nconst app = express();\nconst PORT = process.env.PORT || 3000;\n\napp.get('/', (req, res) => {\n  res.json({ service: 'inventory-service', status: 'running' });\n});\n\napp.listen(PORT, () => {\n  console.log(`inventory-service running on port ${PORT}`);\n});
