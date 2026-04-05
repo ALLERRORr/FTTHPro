@@ -1,0 +1,37 @@
+{
+  "name": "unique",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "libs/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:apps\" \"npm run dev:libs\"",
+    "dev:apps": "npm run dev --workspace=apps/api-gateway --workspace=apps/auth-service --workspace=apps/billing-service --workspace=apps/network-service --workspace=apps/geo-service --workspace=apps/support-service --workspace=apps/chat-service --workspace=apps/inventory-service --workspace=apps/procurement-service --workspace=apps/crm-service --workspace=apps/notification-service --workspace=apps/fleet-service --workspace=apps/payroll-service --workspace=apps/mvno-service",
+    "build": "npm run build --workspaces",
+    "build:apps": "npm run build --workspace=apps/*",
+    "build:libs": "npm run build --workspace=libs/*",
+    "build:packages": "npm run build --workspace=packages/*",
+    "lint": "eslint . --ext .ts,.tsx",
+    "test": "jest",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "migrate": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy",
+    "seed": "ts-node scripts/seed/index.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "concurrently": "^8.2.0",
+    "eslint": "^8.50.0",
+    "jest": "^29.7.0",
+    "prisma": "^5.0.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
