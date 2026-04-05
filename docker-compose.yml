@@ -1,0 +1,324 @@
+version: '3.8'
+
+services:
+  # PostgreSQL com PostGIS
+  postgres:
+    image: postgis/postgis:15-3.3
+    container_name: unique-postgres
+    environment:
+      POSTGRES_USER: unique
+      POSTGRES_PASSWORD: unique123
+      POSTGRES_DB: unique_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - unique-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unique"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis para cache e filas
+  redis:
+    image: redis:7-alpine
+    container_name: unique-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - unique-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # API Gateway (porta 3000)
+  api-gateway:
+    build:
+      context: .
+      dockerfile: apps/api-gateway/Dockerfile
+    container_name: unique-api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+    networks:
+      - unique-network
+
+  # Auth Service (porta 3001)
+  auth-service:
+    build:
+      context: .
+      dockerfile: apps/auth-service/Dockerfile
+    container_name: unique-auth-service
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+  # Billing Service (porta 3002)
+  billing-service:
+    build:
+      context: .
+      dockerfile: apps/billing-service/Dockerfile
+    container_name: unique-billing-service
+    ports:
+      - "3002:3002"
+    environment:
+      - NODE_ENV=development
+      - PORT=3002
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+  # Network Service (porta 3003) - MikroTik, OLT, CGNAT, ACS
+  network-service:
+    build:
+      context: .
+      dockerfile: apps/network-service/Dockerfile
+    container_name: unique-network-service
+    ports:
+      - "3003:3003"
+    environment:
+      - NODE_ENV=development
+      - PORT=3003
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+  # Geo Service (porta 3004) - PostGIS
+  geo-service:
+    build:
+      context: .
+      dockerfile: apps/geo-service/Dockerfile
+    container_name: unique-geo-service
+    ports:
+      - "3004:3004"
+    environment:
+      - NODE_ENV=development
+      - PORT=3004
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+    depends_on:
+      - postgres
+    networks:
+      - unique-network
+
+  # Support Service (porta 3005) - OS, agenda, SLA
+  support-service:
+    build:
+      context: .
+      dockerfile: apps/support-service/Dockerfile
+    container_name: unique-support-service
+    ports:
+      - "3005:3005"
+    environment:
+      - NODE_ENV=development
+      - PORT=3005
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+  # Chat Service (porta 3006) - WebSockets
+  chat-service:
+    build:
+      context: .
+      dockerfile: apps/chat-service/Dockerfile
+    container_name: unique-chat-service
+    ports:
+      - "3006:3006"
+    environment:
+      - NODE_ENV=development
+      - PORT=3006
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+  # Inventory Service (porta 3007) - Estoque, transferências
+  inventory-service:
+    build:
+      context: .
+      dockerfile: apps/inventory-service/Dockerfile
+    container_name: unique-inventory-service
+    ports:
+      - "3007:3007"
+    environment:
+      - NODE_ENV=development
+      - PORT=3007
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+  # Procurement Service (porta 3008) - Compras, fornecedores, DF-e
+  procurement-service:
+    build:
+      context: .
+      dockerfile: apps/procurement-service/Dockerfile
+    container_name: unique-procurement-service
+    ports:
+      - "3008:3008"
+    environment:
+      - NODE_ENV=development
+      - PORT=3008
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+  # CRM Service (porta 3009) - Prospecções, leads
+  crm-service:
+    build:
+      context: .
+      dockerfile: apps/crm-service/Dockerfile
+    container_name: unique-crm-service
+    ports:
+      - "3009:3009"
+    environment:
+      - NODE_ENV=development
+      - PORT=3009
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+  # Notification Service (porta 3010) - Telegram, SMS, email
+  notification-service:
+    build:
+      context: .
+      dockerfile: apps/notification-service/Dockerfile
+    container_name: unique-notification-service
+    ports:
+      - "3010:3010"
+    environment:
+      - NODE_ENV=development
+      - PORT=3010
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+  # Fleet Service (porta 3011) - Frota, rastreador
+  fleet-service:
+    build:
+      context: .
+      dockerfile: apps/fleet-service/Dockerfile
+    container_name: unique-fleet-service
+    ports:
+      - "3011:3011"
+    environment:
+      - NODE_ENV=development
+      - PORT=3011
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+  # Payroll Service (porta 3012) - Folha de pagamento
+  payroll-service:
+    build:
+      context: .
+      dockerfile: apps/payroll-service/Dockerfile
+    container_name: unique-payroll-service
+    ports:
+      - "3012:3012"
+    environment:
+      - NODE_ENV=development
+      - PORT=3012
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+  # MVNO Service (porta 3013) - Telefonia móvel
+  mvno-service:
+    build:
+      context: .
+      dockerfile: apps/mvno-service/Dockerfile
+    container_name: unique-mvno-service
+    ports:
+      - "3013:3013"
+    environment:
+      - NODE_ENV=development
+      - PORT=3013
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+  # Reporting Worker (BullMQ)
+  reporting-worker:
+    build:
+      context: .
+      dockerfile: apps/reporting-worker/Dockerfile
+    container_name: unique-reporting-worker
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://unique:unique123@postgres:5432/unique_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - unique-network
+
+networks:
+  unique-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
